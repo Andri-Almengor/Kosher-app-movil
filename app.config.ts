@@ -16,7 +16,7 @@ export default (): ExpoConfig => ({
   name: "Kosher Costa Rica",
   slug: "kosher-Costa-Rica",
   owner: "andri-almengor",
-  version: "3.0.5",
+  version: "3.0.6",
   orientation: "portrait",
   icon: "./assets/ICONODEAPP.png",
   userInterfaceStyle: "light",
