@@ -37,7 +37,8 @@ export default function ProductDetailScreen() {
     );
   }
 
-  const hasMainImage = isHttpUrl(product.imgProd ?? undefined);
+  const mainImageUri = String(product.imgProd ?? "").trim();
+  const hasMainImage = isHttpUrl(mainImageUri);
   const hasSealLogo = isHttpUrl(product.logoSello ?? undefined);
   const hasGfLogo = isHttpUrl(product.logoGf ?? undefined);
 
@@ -62,7 +63,7 @@ export default function ProductDetailScreen() {
             accessibilityLabel="Ver imagen completa"
           >
             <Image
-              source={{ uri: product.imgProd as string }}
+              source={{ uri: mainImageUri }}
               style={styles.image}
               resizeMode="cover"
             />
@@ -165,7 +166,7 @@ export default function ProductDetailScreen() {
       )}
       <FullscreenImageModal
         visible={imageOpen}
-        uri={product.imgProd as string}
+        uri={mainImageUri}
         title={product.detalle ?? product.marca ?? "Imagen del producto"}
         onClose={() => setImageOpen(false)}
       />
