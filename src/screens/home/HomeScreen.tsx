@@ -57,10 +57,10 @@ export function HomeScreen() {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <HomeCard titleKey="home_products_title" subtitleKey="home_products_subtitle" buttonKey="home_products_button" image="https://res.cloudinary.com/dbp9mpyq0/image/upload/v1773436627/PRODUCTOS_KOSHER_3_twhy9y.jpg" onPress={() => nav.navigate("Productos", { screen: "ProductosHome", params: { resetKey: Date.now() } })} />
-        <HomeCard titleKey="home_news_title" subtitleKey="home_news_subtitle" buttonKey="home_news_button" image="https://res.cloudinary.com/dbp9mpyq0/image/upload/v1773436625/NOVEDADES_Y_ANUNCIOS_vfxvsu.jpg" onPress={() => nav.navigate("Novedades", { screen: "NovedadesHome", params: { resetKey: Date.now(), restaurantId: null, mode: null, fromRestaurant: null } })} />
-        <HomeCard titleKey="home_restaurants_title" subtitleKey="home_restaurants_subtitle" buttonKey="home_restaurants_button" image="https://res.cloudinary.com/dbp9mpyq0/image/upload/v1773436626/RESTAURANTES_Y_NEGOCIOS_2_xwpdxh.jpg" onPress={() => nav.navigate("Restaurantes", { screen: "RestaurantesHome", params: { resetKey: Date.now() } })} />
-        <HomeCard titleKey="home_donations_title" subtitleKey="home_donations_subtitle" buttonKey="home_donations_button" image="https://res.cloudinary.com/dbp9mpyq0/image/upload/v1773436626/DONACIONES_vjqm1f.jpg" onPress={() => nav.navigate("Donaciones")} />
+        <HomeCard titleKey="home_products_title" subtitleKey="home_products_subtitle" buttonKey="home_products_button" image="https://drive.google.com/uc?export=view&id=1d4-MNZqRXVQFoFzptSNcqzbxmm37_cHE" onPress={() => nav.navigate("Productos", { screen: "ProductosHome", params: { resetKey: Date.now() } })} />
+        <HomeCard titleKey="home_news_title" subtitleKey="home_news_subtitle" buttonKey="home_news_button" image="https://drive.google.com/uc?export=view&id=1NyWV3eRDkExxEC5d4CxMKfXAFT6yJHys" onPress={() => nav.navigate("Novedades", { screen: "NovedadesHome", params: { resetKey: Date.now(), restaurantId: null, mode: null, fromRestaurant: null } })} />
+        <HomeCard titleKey="home_restaurants_title" subtitleKey="home_restaurants_subtitle" buttonKey="home_restaurants_button" image="https://drive.google.com/uc?export=view&id=1nC9UixJhMwKf3Av58cjEuXvijE3FxIBk" onPress={() => nav.navigate("Restaurantes", { screen: "RestaurantesHome", params: { resetKey: Date.now() } })} />
+        <HomeCard titleKey="home_donations_title" subtitleKey="home_donations_subtitle" buttonKey="home_donations_button" image="https://drive.google.com/uc?export=view&id=1X3pSXcT7DV0VwI_MlZDoYIIYJgr5hNih" onPress={() => nav.navigate("Donaciones")} />
       </ScrollView>
     </View>
   );
