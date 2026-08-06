@@ -49,6 +49,108 @@ export type ProductSealOption = {
   actualizadoEn?: string | null;
 };
 
+export type ProductSealSyncResult = {
+  ok: boolean;
+  imported: number;
+  merged?: number;
+  total: number;
+  alreadyMigrated?: boolean;
+  productsUpdated?: number;
+  primaryCanonicalized?: number;
+  orphanPrimaryCleared?: number;
+  secondaryCanonicalized?: number;
+  orphanSecondaryCleared?: number;
+};
+
+function normalizeSealKey(value?: string | null) {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+function normalizeImageKey(value?: string | null) {
+  return String(value ?? "").trim().toLowerCase();
+}
+
+function canonicalSealNameEs(seal: ProductSealOption) {
+  return String(seal.nombreEs ?? seal.valueEs ?? seal.nombreEn ?? seal.valueEn ?? "").trim();
+}
+
+function canonicalSealNameEn(seal: ProductSealOption) {
+  return String(seal.nombreEn ?? seal.valueEn ?? seal.nombreEs ?? seal.valueEs ?? "").trim();
+}
+
+function canonicalSealImage(seal: ProductSealOption) {
+  return String(seal.imageUrl ?? "").trim();
+}
+
+/**
+ * Evita que un snapshot antiguo de productos vuelva a introducir sellos que ya
+ * no existen en el catálogo administrativo. La tabla de sellos es la autoridad;
+ * los campos duplicados del producto se conservan únicamente como representación.
+ */
+function canonicalizeProductsWithSeals(
+  products: AdminProduct[],
+  seals: ProductSealOption[]
+): AdminProduct[] {
+  const activeSeals = seals.filter((seal) => seal.activo !== false && seal.eliminado !== true);
+  if (!activeSeals.length) return products;
+
+  const byName = new Map<string, ProductSealOption>();
+  const byImage = new Map<string, ProductSealOption>();
+
+  for (const seal of activeSeals) {
+    for (const value of [seal.nombreEs, seal.valueEs, seal.nombreEn, seal.valueEn]) {
+      const key = normalizeSealKey(value);
+      if (key && !byName.has(key)) byName.set(key, seal);
+    }
+
+    const imageKey = normalizeImageKey(seal.imageUrl);
+    if (imageKey && !byImage.has(imageKey)) byImage.set(imageKey, seal);
+  }
+
+  return products.map((product) => {
+    const primary =
+      byImage.get(normalizeImageKey(product.fotoSello1)) ??
+      byName.get(normalizeSealKey(product.sello)) ??
+      byName.get(normalizeSealKey(product.selloEn)) ??
+      null;
+
+    const hadPrimary = Boolean(
+      String(product.sello ?? "").trim() ||
+        String(product.selloEn ?? "").trim() ||
+        String(product.fotoSello1 ?? "").trim()
+    );
+
+    const canonicalPrimaryImage = primary ? canonicalSealImage(primary) || null : null;
+    const secondary = byImage.get(normalizeImageKey(product.fotoSello2)) ?? null;
+    const canonicalSecondaryImage = secondary ? canonicalSealImage(secondary) || null : null;
+
+    return {
+      ...product,
+      ...(primary
+        ? {
+            sello: canonicalSealNameEs(primary) || null,
+            selloEn: canonicalSealNameEn(primary) || canonicalSealNameEs(primary) || null,
+            fotoSello1: canonicalPrimaryImage,
+          }
+        : hadPrimary
+          ? { sello: null, selloEn: null, fotoSello1: null }
+          : {}),
+      fotoSello2:
+        canonicalSecondaryImage &&
+        normalizeImageKey(canonicalSecondaryImage) !== normalizeImageKey(canonicalPrimaryImage)
+          ? canonicalSecondaryImage
+          : null,
+    };
+  });
+}
+
 async function refreshPublicCacheAfterAdminWrite() {
   try {
     await refreshResourceIfOnline("productos", () => {});
@@ -88,22 +190,37 @@ export async function deleteAdminProductSeal(id: string | number) {
 }
 
 export async function syncExistingProductSeals() {
-  const { data } = await api.post<{ ok: boolean; imported: number; total: number }>("/admin/productos/sellos/sync-existing");
+  const { data } = await api.post<ProductSealSyncResult>("/admin/productos/sellos/sync-existing");
   return data;
 }
 
 export async function listAdminProducts() {
   const cached = await loadCachedProductos<AdminProduct>().catch(() => []);
-  const remote = api.get<AdminProduct[]>("/admin/productos").then(async ({ data }) => {
-    await saveResourceSnapshot("productos", data as any, { lastUpdatedAt: new Date().toISOString() }).catch(() => {});
-    return data;
-  });
+  const sealsRequest = listAdminProductSeals().catch(() => [] as ProductSealOption[]);
+
+  const remote = Promise.all([api.get<AdminProduct[]>("/admin/productos"), sealsRequest]).then(
+    async ([{ data }, seals]) => {
+      const canonicalProducts = canonicalizeProductsWithSeals(data, seals);
+      await saveResourceSnapshot("productos", canonicalProducts as any, {
+        lastUpdatedAt: new Date().toISOString(),
+      }).catch(() => {});
+      return canonicalProducts;
+    }
+  );
 
   if (cached.length) {
     remote.catch(() => {});
+    const canonicalCached = sealsRequest.then((seals) =>
+      canonicalizeProductsWithSeals(cached, seals)
+    );
+
     return await Promise.race([
       remote,
-      new Promise<AdminProduct[]>((resolve) => setTimeout(() => resolve(cached), 350)),
+      new Promise<AdminProduct[]>((resolve) => {
+        setTimeout(() => {
+          void canonicalCached.then(resolve);
+        }, 350);
+      }),
     ]);
   }
 
